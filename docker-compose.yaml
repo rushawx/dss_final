@@ -1,0 +1,33 @@
+services:
+  trino:
+    image: trinodb/trino:latest
+    container_name: trino
+    ports:
+      - "8080:8080"
+    healthcheck:
+      test: CMD-SHELL
+        curl -f http://localhost:8080/v1/info | grep -q '\"started\":true' ||
+        curl -f http://localhost:8080/v1/info | grep -q '\"starting\":false' ||
+        exit 1
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    environment:
+      - TRINO_SERVER_COORDINATOR=true
+      - TRINO_DISCOVERY_URI=http://trino:8080
+    volumes:
+      - config:/etc/trino
+      - catalog:/etc/catalog
+      - scripts:/scripts
+    restart: unless-stopped
+
+  trino_init:
+    build: trino_init
+    depends_on:
+      trino:
+        condition: service_healthy
+
+volumes:
+  config:
+  catalog:
+  scripts:
